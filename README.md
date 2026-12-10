@@ -192,6 +192,14 @@ Para garantizar que los registros y las estadísticas de consumo diario coincida
 
 ## 📌 Historial de Versiones
 
+  * **Reorganización bajo el Menú Desplegable `Configuración`**:
+    * Sustituido el nombre del menú raíz **"Gestión de Menús y Roles"** por **"Configuración"** mediante la migración `2026_12_10_000001_reorganize_configuracion_menu.php` y en `navigation.blade.php`.
+    * Agrupados bajo **Configuración** los submenús **Visibilidad de Menús** (`admin.menu-roles.menus`, Super Admin), **Asignación de Roles** (`admin.menu-roles.users`, Super Admin) y **Días Inhábiles** (`dias-inhabiles.index`, Super Admin y Admin).
+  * **Calendario Administrable de Días Inhábiles (`/dias-inhabiles`) para Admin y Super Admin**:
+    * Tabla `dias_inhabiles` (`DiaInhabil`), migración con alta automática del menú `Días Inhábiles` en `menus`/`menu_role`, Gate `manage-non-working-days` y canal de log dedicado `dias_inhabiles` (`storage/logs/dias_inhabiles.log`).
+    * Calendario mensual interactivo y tabla de gestión para registrar, editar, cancelar y reactivar fechas individuales o periodos consecutivos (`festivo`, `cierre`, `suspension`, `sin_servicio`).
+    * Exclusión automática de fechas inhábiles activas en reservaciones (`ReservacionController`, `FreeBookingController`, `reservaciones/create`), gráficas/promedios del Dashboard (`DashboardController`, `SendDashboardReportCommand`) y reportes/exportaciones/ISU (`ReporteController`).
+    * Suite E2E en `tests/e2e/dias-inhabiles.spec.js`.
   * **Suite de Pruebas E2E para Reporte ISU (`tests/e2e/reporte-isu.spec.js`)**:
     * Prueba automatizada con Playwright que valida acceso autenticado, cambio entre períodos (`mensual`, `semana`, `quincena`), medidor proporcional y variación `pp`, límite de hasta 10 comentarios no vacíos del período y flujo de impresión/exportación a PDF A4.
     * Configurado `slowMo` automático (`600ms`, configurable vía `SLOW_MO`) y ejecución secuencial (`workers: 1`) en `playwright.config.js` al ejecutar con `--headed`.

@@ -169,6 +169,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'dias_inhabiles' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/dias_inhabiles.log'),
+            'level' => env('LOG_LEVEL', 'info'),
+            'days' => env('LOG_DAILY_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
         'empleados' => [
             'driver' => 'daily',
             'path' => storage_path('logs/empleados.log'),

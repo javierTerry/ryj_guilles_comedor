@@ -153,32 +153,47 @@
 
                             <input type="hidden" name="fecha" id="fecha_reservacion" value="{{ $fecha }}" />
 
-                            @if (!empty($activeFreeBooking))
+                            @if (!empty($fechaEsInhabil))
+                                <!-- Sin fechas disponibles por Día Inhábil -->
+                                <div data-testid="alerta-dia-inhabil" class="p-4 rounded-xl border-2 border-rose-200 bg-rose-50 text-rose-900">
+                                    <div class="flex items-start gap-3">
+                                        <span class="text-rose-600 mt-0.5 font-bold">⛔</span>
+                                        <div>
+                                            <p class="text-sm font-bold">Sin servicio de comedor (Fecha inhábil)</p>
+                                            <p class="text-xs text-rose-700 mt-0.5">
+                                                {{ $todayInhabil?->tipo_label ?? 'Suspensión' }}: {{ $todayInhabil?->motivo ?? 'No hay fechas habilitadas para reservar.' }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            @elseif (!empty($activeFreeBooking))
                                 <!-- Opciones condicionales cuando existe Reserva Libre activa -->
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <!-- Opción: Hoy -->
-                                    <button type="button" data-date-target="{{ $today }}"
-                                        class="flex items-center gap-3 p-3 rounded-xl border-2 text-left transition duration-200 {{ $fecha === $today ? 'border-indigo-600 bg-indigo-50/60 text-indigo-950 shadow-sm ring-1 ring-indigo-500' : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700' }}">
-                                        <div class="w-9 h-9 rounded-lg {{ $fecha === $today ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' }} flex items-center justify-center shrink-0">
-                                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                            </svg>
-                                        </div>
-                                        <div class="min-w-0 flex-1">
-                                            <span class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Día Actual</span>
-                                            <span class="block text-sm font-bold truncate">
-                                                Hoy: {{ \Carbon\Carbon::parse($today)->translatedFormat('j \d\e F') }}
-                                            </span>
-                                        </div>
-                                        @if($fecha === $today)
-                                            <span class="text-indigo-600">
-                                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    @if (empty($todayInhabil))
+                                        <!-- Opción: Hoy -->
+                                        <button type="button" data-date-target="{{ $today }}"
+                                            class="flex items-center gap-3 p-3 rounded-xl border-2 text-left transition duration-200 {{ $fecha === $today ? 'border-indigo-600 bg-indigo-50/60 text-indigo-950 shadow-sm ring-1 ring-indigo-500' : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700' }}">
+                                            <div class="w-9 h-9 rounded-lg {{ $fecha === $today ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500' }} flex items-center justify-center shrink-0">
+                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                 </svg>
-                                            </span>
-                                        @endif
-                                    </button>
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <span class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Día Actual</span>
+                                                <span class="block text-sm font-bold truncate">
+                                                    Hoy: {{ \Carbon\Carbon::parse($today)->translatedFormat('j \d\e F') }}
+                                                </span>
+                                            </div>
+                                            @if($fecha === $today)
+                                                <span class="text-indigo-600">
+                                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                                    </svg>
+                                                </span>
+                                            @endif
+                                        </button>
+                                    @endif
 
                                     <!-- Opciones de Fechas en Reserva Libre Activa -->
                                     @foreach ($reservasLibresActivas as $reservaLibre)

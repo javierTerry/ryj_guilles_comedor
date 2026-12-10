@@ -9,6 +9,7 @@ use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\EncuestaController;
 use App\Http\Controllers\Admin\MenuRoleController;
 use App\Http\Controllers\FreeBookingController;
+use App\Http\Controllers\DiaInhabilController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -67,6 +68,14 @@ Route::middleware(['auth', 'role:admin,super-admin'])->prefix('reservas/libres')
     Route::get('/', [FreeBookingController::class, 'index'])->name('index');
     Route::post('/', [FreeBookingController::class, 'store'])->name('store');
     Route::patch('/{freeBooking}/status', [FreeBookingController::class, 'updateStatus'])->name('update_status');
+});
+
+// Rutas para Calendario de Días Inhábiles (Admin y Super-Admin)
+Route::middleware(['auth', 'role:admin,super-admin'])->prefix('dias-inhabiles')->name('dias-inhabiles.')->group(function () {
+    Route::get('/', [DiaInhabilController::class, 'index'])->name('index');
+    Route::post('/', [DiaInhabilController::class, 'store'])->name('store');
+    Route::put('/{diaInhabil}', [DiaInhabilController::class, 'update'])->name('update');
+    Route::patch('/{diaInhabil}/status', [DiaInhabilController::class, 'updateStatus'])->name('update_status');
 });
 
 // Rutas Públicas para Encuesta de Satisfacción del Comedor

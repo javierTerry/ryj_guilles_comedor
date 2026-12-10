@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use App\Models\DiaInhabil;
 use App\Models\Empleado;
 use App\Models\RegistroComedor;
 use App\Mail\DashboardReportMail;
@@ -42,27 +43,37 @@ class SendDashboardReportCommand extends Command
             $empleadosActivos = Empleado::where('activo', true)->count();
             $empleadosInactivos = $totalEmpleados - $empleadosActivos;
 
+            $disabledDates = DiaInhabil::getAllActiveDisabledDates();
+
             $todayStr = Carbon::today()->toDateString();
-            $accesosHoy = RegistroComedor::where('fecha', $todayStr)->count();
+            $accesosHoy = in_array($todayStr, $disabledDates, true)
+                ? 0
+                : RegistroComedor::where('fecha', $todayStr)->count();
 
             $now = Carbon::now();
             $startOfMonthObj = $now->copy()->startOfMonth();
             $todayObj = $now->copy();
 
+            $accesosMes = RegistroComedor::whereBetween('fecha', [$startOfMonthObj->toDateString(), $now->copy()->endOfMonth()->toDateString()])
+                ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
+                ->count();
+
             $diasLaborablesTranscurridos = 0;
             for ($dateIter = $startOfMonthObj->copy(); $dateIter->lte($todayObj); $dateIter->addDay()) {
-                if ($dateIter->isWeekday()) {
+                if ($dateIter->isWeekday() && !in_array($dateIter->toDateString(), $disabledDates, true)) {
                     $diasLaborablesTranscurridos++;
                 }
             }
 
             $accesosMesLaborables = RegistroComedor::whereBetween('fecha', [$startOfMonthObj->toDateString(), $todayObj->toDateString()])
                 ->whereRaw('WEEKDAY(fecha) < 5')
+                ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
                 ->count();
 
             $promedioDiario = $diasLaborablesTranscurridos > 0 ? round($accesosMesLaborables / $diasLaborablesTranscurridos, 1) : 0;
 
             $rawDepts = RegistroComedor::join('empleados', 'registro_comedors.empleado_id', '=', 'empleados.id')
+                ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('registro_comedors.fecha', $disabledDates))
                 ->selectRaw('COALESCE(empleados.departamento, "Sin departamento") as dept, count(*) as count')
                 ->groupBy('empleados.departamento')
                 ->orderBy('count', 'desc')

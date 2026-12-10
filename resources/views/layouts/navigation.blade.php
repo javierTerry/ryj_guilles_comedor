@@ -1,8 +1,8 @@
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
     <div class="w-full max-w-[95%] lg:max-w-[90%] mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
+        <div class="flex justify-between h-16 gap-3">
+            <div class="flex min-w-0 flex-1">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
                     <a href="{{ route('dashboard') }}">
@@ -11,7 +11,7 @@
                 </div>
 
                 <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
+                <div class="hidden sm:flex sm:items-stretch sm:space-x-3 md:space-x-4 lg:space-x-5 xl:space-x-7 sm:-my-px sm:ms-4 lg:ms-8 min-w-0">
                     @auth
                         @php
                             $userMenus = \App\Models\Menu::getForUser(Auth::user());
@@ -26,9 +26,9 @@
                                     });
                                 @endphp
                                 <div class="hidden sm:flex sm:items-center sm:ms-0">
-                                    <x-dropdown align="right" width="48">
+                                    <x-dropdown align="right" width="w-56">
                                         <x-slot name="trigger">
-                                            <button class="inline-flex items-center px-1 pt-1 border-b-2 {{ $isSubmenuActive ? 'border-indigo-400 text-gray-900 focus:border-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 focus:text-gray-700 focus:border-gray-300' }} text-sm font-medium leading-5 transition duration-150 ease-in-out">
+                                            <button class="inline-flex items-center whitespace-nowrap px-1 pt-1 border-b-2 {{ $isSubmenuActive ? 'border-indigo-400 text-gray-900 focus:border-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 focus:text-gray-700 focus:border-gray-300' }} text-sm font-medium leading-5 transition duration-150 ease-in-out">
                                                 <div>{{ __($menu->title) }}</div>
                                                 <div class="ms-1">
                                                     <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -50,7 +50,7 @@
                                     </x-dropdown>
                                 </div>
                             @elseif ($menu->route_name && Route::has($menu->route_name))
-                                <x-nav-link :href="route($menu->route_name)" :active="request()->routeIs($menu->route_name)">
+                                <x-nav-link :href="route($menu->route_name)" :active="request()->routeIs($menu->route_name)" class="whitespace-nowrap">
                                     {{ __($menu->title) }}
                                 </x-nav-link>
                             @endif
@@ -68,7 +68,7 @@
 
             <!-- Settings Dropdown -->
             @auth
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+            <div class="hidden sm:flex sm:items-center sm:ms-4 shrink-0">
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
@@ -98,7 +98,7 @@
 
                         @if(Auth::user()->isSuperAdmin())
                             <x-dropdown-link :href="route('admin.menu-roles.index')" :active="request()->routeIs('admin.menu-roles.*')">
-                                {{ __('Gestión de Roles y Menús') }}
+                                {{ __('Configuración') }}
                             </x-dropdown-link>
                         @endif
 
@@ -193,7 +193,7 @@
 
                 @if(Auth::user()->isSuperAdmin())
                     <x-responsive-nav-link :href="route('admin.menu-roles.index')" :active="request()->routeIs('admin.menu-roles.*')">
-                        {{ __('Gestión de Roles y Menús') }}
+                        {{ __('Configuración') }}
                     </x-responsive-nav-link>
                 @endif
 
