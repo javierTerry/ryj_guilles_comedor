@@ -43,6 +43,17 @@
                         Cancelar
                     </span>
                 </a>
+                <a href="{{ route('reservaciones.eventos.create') }}"
+                    data-testid="tab-eventos-especiales"
+                    class="px-4 py-2 text-sm font-semibold rounded-lg transition duration-150 {{ request()->routeIs('reservaciones.eventos.*') ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' }}">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                        </svg>
+                        Eventos Especiales
+                    </span>
+                </a>
                 @can('manage-free-bookings')
                 <a href="{{ route('reservas.libres.index') }}"
                     data-testid="tab-reserva-libre"

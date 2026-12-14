@@ -90,7 +90,8 @@ class RegistroComedorController extends Controller
             $horaActual = Carbon::now()->format('H:i');
 
             // 2.b. Check if the employee has an active reservation for today
-            $reservacion = Reservacion::where('empleado_id', $empleado->id)
+            $reservacion = Reservacion::with(['eventoEspecial', 'eventoEspecialHorario'])
+                ->where('empleado_id', $empleado->id)
                 ->where('fecha', $today)
                 ->activas()
                 ->first();
@@ -108,11 +109,19 @@ class RegistroComedorController extends Controller
                     ->with('error', "El empleado {$empleado->nombre} ({$numeroEmpleado}) no cuenta con una reservación activa registrada para el día de hoy.");
             }
 
-            // 2.c. Check if the employee is within the reserved schedule window
+            // 2.c. Check if the employee is within the reserved schedule window (soporta Evento Especial u Horario Ordinario)
             $horaReservada = $reservacion ? $reservacion->hora : '15:30';
             $valido = false;
+            $ventanaEspecial = null;
 
-            if ($esAccesoLibre) {
+            if ($reservacion && $reservacion->eventoEspecialHorario) {
+                $slotEsp = $reservacion->eventoEspecialHorario;
+                $ventanaInicio = Carbon::createFromFormat('H:i', $slotEsp->hora_inicio)->subMinutes(15)->format('H:i');
+                $ventanaFin = Carbon::createFromFormat('H:i', $slotEsp->hora_fin)->addMinutes(15)->format('H:i');
+                $valido = ($horaActual >= $ventanaInicio && $horaActual <= $ventanaFin);
+                $horaReservada = ($reservacion->eventoEspecial?->nombre ?? 'Evento Especial') . " ({$slotEsp->rango_texto})";
+                $ventanaEspecial = "{$horaReservada} [Ventana: {$ventanaInicio} a {$ventanaFin}]";
+            } elseif ($esAccesoLibre) {
                 $valido = true;
             } elseif ($horaReservada === '12:30') {
                 $valido = ($horaActual >= '12:00' && $horaActual <= '13:15');
@@ -134,7 +143,7 @@ class RegistroComedorController extends Controller
                     '14:45' => '2:45 p.m. a 3:15 p.m. (Ventana: 14:30 a 15:30)',
                     '15:30' => '3:30 p.m. a 4:30 p.m. (Acceso Libre)',
                 ];
-                $ventana = $formatoHora[$horaReservada] ?? $horaReservada;
+                $ventana = $ventanaEspecial ?? ($formatoHora[$horaReservada] ?? $horaReservada);
                 Log::channel('comedor')->warning("Kiosco Comedor: Acceso rechazado. Colaborador {$numeroEmpleado} ({$empleado->nombre}) reservó a las {$ventana} pero ingresó a las {$horaActual}.", [
                     'ip' => $request->ip(),
                     'empleado_id' => $empleado->id,

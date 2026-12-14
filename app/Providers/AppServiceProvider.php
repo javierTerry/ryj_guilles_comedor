@@ -28,5 +28,21 @@ class AppServiceProvider extends ServiceProvider
                 || $user->hasRole('super_admin')
                 || $user->hasRole('super-admin');
         });
+
+        Gate::define('manage-non-working-days', function (User $user) {
+            return $user->isSuperAdmin()
+                || $user->isAdmin()
+                || $user->hasRole('admin')
+                || $user->hasRole('super_admin')
+                || $user->hasRole('super-admin');
+        });
+
+        Gate::define('manage-special-events', function (User $user) {
+            return $user->isSuperAdmin()
+                || $user->isAdmin()
+                || $user->hasRole('admin')
+                || $user->hasRole('super_admin')
+                || $user->hasRole('super-admin');
+        });
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FreeBooking;
+use App\Models\DiaInhabil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,19 @@ class FreeBookingController extends Controller
         ]);
 
         $bookingDate = $validated['booking_date'];
+
+        if (DiaInhabil::isDateDisabled($bookingDate)) {
+            Log::channel('reservas_libres')->warning('Intento de crear reserva libre en fecha inhábil', [
+                'user_id' => Auth::id(),
+                'booking_date' => $bookingDate,
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'No se puede habilitar una Reserva Libre en una fecha marcada como día inhábil.',
+            ], 422);
+        }
 
         // Regla de negocio: No permitir duplicados de booking_date con estatus activo
         $existingActive = FreeBooking::where('booking_date', $bookingDate)

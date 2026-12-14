@@ -16,6 +16,8 @@ class Reservacion extends Model
         'fecha',
         'hora',
         'estatus',
+        'evento_especial_id',
+        'evento_especial_horario_id',
     ];
 
     /**
@@ -32,5 +34,15 @@ class Reservacion extends Model
     public function empleado()
     {
         return $this->belongsTo(Empleado::class);
+    }
+
+    public function eventoEspecial()
+    {
+        return $this->belongsTo(EventoEspecial::class, 'evento_especial_id');
+    }
+
+    public function eventoEspecialHorario()
+    {
+        return $this->belongsTo(EventoEspecialHorario::class, 'evento_especial_horario_id');
     }
 }
