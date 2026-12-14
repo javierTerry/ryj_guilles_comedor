@@ -192,6 +192,20 @@ Para garantizar que los registros y las estadísticas de consumo diario coincida
 
 ## 📌 Historial de Versiones
 
+  * **Módulo de Eventos Especiales (`/eventos-especiales` en Configuración y `/reservar/eventos-especiales` en Reservaciones)**:
+    * Tablas `eventos_especiales` y `evento_especial_horarios` (`EventoEspecial`, `EventoEspecialHorario`), columnas `evento_especial_id` y `evento_especial_horario_id` en `reservaciones`, alta automática del submenú **Eventos Especiales** dentro de **Configuración** (Super Admin y Admin), Gate `manage-special-events` y canal de log dedicado `eventos_especiales` (`storage/logs/eventos_especiales.log`).
+    * Vista administrativa con agenda mensual en español (3 burbujas Flexbox por fila y filtros rápidos), soporte para 1 día, rango de varios días o fechas específicas seleccionadas, ventana temporal de apertura/cierre de reservas (`hora_apertura_reservas` / `hora_cierre_reservas`), múltiples horarios configurables con cupo por horario y botón **Habilitar / Deshabilitar** para abrir o cerrar las reservaciones públicas sin alterar el calendario ordinario.
+    * Submenú público **Eventos Especiales** (`/reservar/eventos-especiales`) integrado junto a *Reservar*, *Cancelar* y *Reserva Libre*, mostrando únicamente fechas y horarios autorizados de eventos habilitados y recuperando automáticamente el flujo ordinario al concluir el evento.
+    * Integración de días extraordinarios en reportes (`ReporteController`, filtro *Modalidad de Servicio* e insignia del evento en `/reportes/reservas`), gráficas/promedios del Dashboard (`DashboardController`, `SendDashboardReportCommand`) y ventanas de ingreso en el kiosco (`/comedor`).
+    * Suite E2E en `tests/e2e/eventos-especiales.spec.js` validando navegación bajo *Configuración*, pestaña pública en *Reservaciones*, alta inicial deshabilitada, botón *Habilitar/Deshabilitar*, visualización de fechas/horarios autorizados, edición multidía y cancelación/reactivación.
+  * **Reorganización bajo el Menú Desplegable `Configuración`**:
+    * Sustituido el nombre del menú raíz **"Gestión de Menús y Roles"** por **"Configuración"** mediante la migración `2026_12_10_000001_reorganize_configuracion_menu.php` y en `navigation.blade.php`.
+    * Agrupados bajo **Configuración** los submenús **Visibilidad de Menús** (`admin.menu-roles.menus`, Super Admin), **Asignación de Roles** (`admin.menu-roles.users`, Super Admin) y **Días Inhábiles** (`dias-inhabiles.index`, Super Admin y Admin).
+  * **Calendario Administrable de Días Inhábiles (`/dias-inhabiles`) para Admin y Super Admin**:
+    * Tabla `dias_inhabiles` (`DiaInhabil`), migración con alta automática del menú `Días Inhábiles` en `menus`/`menu_role`, Gate `manage-non-working-days` y canal de log dedicado `dias_inhabiles` (`storage/logs/dias_inhabiles.log`).
+    * Calendario mensual interactivo y tabla de gestión para registrar, editar, cancelar y reactivar fechas individuales o periodos consecutivos (`festivo`, `cierre`, `suspension`, `sin_servicio`).
+    * Exclusión automática de fechas inhábiles activas en reservaciones (`ReservacionController`, `FreeBookingController`, `reservaciones/create`), gráficas/promedios del Dashboard (`DashboardController`, `SendDashboardReportCommand`) y reportes/exportaciones/ISU (`ReporteController`).
+    * Suite E2E en `tests/e2e/dias-inhabiles.spec.js`.
   * **Suite de Pruebas E2E para Reporte ISU (`tests/e2e/reporte-isu.spec.js`)**:
     * Prueba automatizada con Playwright que valida acceso autenticado, cambio entre períodos (`mensual`, `semana`, `quincena`), medidor proporcional y variación `pp`, límite de hasta 10 comentarios no vacíos del período y flujo de impresión/exportación a PDF A4.
     * Configurado `slowMo` automático (`600ms`, configurable vía `SLOW_MO`) y ejecución secuencial (`workers: 1`) en `playwright.config.js` al ejecutar con `--headed`.

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DiaInhabil;
+use App\Models\EventoEspecial;
 use App\Models\Empleado;
 use App\Models\RegistroComedor;
 use Carbon\Carbon;
@@ -31,38 +33,54 @@ class DashboardController extends Controller
         $empleadosActivos = Empleado::where('activo', true)->count();
         $empleadosInactivos = $totalEmpleados - $empleadosActivos;
 
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
+        $specialDates = EventoEspecial::getAllActiveEventDates();
+
         $todayStr = Carbon::today()->toDateString();
-        $accesosHoy = RegistroComedor::where('fecha', $todayStr)->count();
+        $accesosHoy = in_array($todayStr, $disabledDates, true)
+            ? 0
+            : RegistroComedor::where('fecha', $todayStr)->count();
 
         $startOfMonth = Carbon::now()->startOfMonth()->toDateString();
         $endOfMonth = Carbon::now()->endOfMonth()->toDateString();
-        $accesosMes = RegistroComedor::whereBetween('fecha', [$startOfMonth, $endOfMonth])->count();
+        $accesosMes = RegistroComedor::whereBetween('fecha', [$startOfMonth, $endOfMonth])
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
+            ->count();
 
-        // Cálculo de Promedio Diario considerando únicamente días laborables (Lunes a Viernes) del mes en curso
+        // Cálculo de Promedio Diario considerando días laborables hábiles + días extraordinarios de Eventos Especiales
         $now = Carbon::now();
         $startOfMonthObj = $now->copy()->startOfMonth();
         $todayObj = $now->copy();
 
         $diasLaborablesTranscurridos = 0;
         for ($dateIter = $startOfMonthObj->copy(); $dateIter->lte($todayObj); $dateIter->addDay()) {
-            if ($dateIter->isWeekday()) {
+            $iterStr = $dateIter->toDateString();
+            $esDiaServicio = $dateIter->isWeekday() || in_array($iterStr, $specialDates, true);
+            if ($esDiaServicio && !in_array($iterStr, $disabledDates, true)) {
                 $diasLaborablesTranscurridos++;
             }
         }
 
         $accesosMesLaborables = RegistroComedor::whereBetween('fecha', [$startOfMonthObj->toDateString(), $todayObj->toDateString()])
-            ->whereRaw('WEEKDAY(fecha) < 5')
+            ->where(function ($q) use ($specialDates) {
+                $q->whereRaw('WEEKDAY(fecha) < 5');
+                if (!empty($specialDates)) {
+                    $q->orWhereIn('fecha', $specialDates);
+                }
+            })
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
             ->count();
 
         $promedioDiario = $diasLaborablesTranscurridos > 0 ? round($accesosMesLaborables / $diasLaborablesTranscurridos, 1) : 0;
 
-        // 2. Daily Accesses Chart (Last 15 days - Filtrado exclusivamente para días laborables Lunes a Viernes)
+        // 2. Daily Accesses Chart (Last 15 days - días laborables hábiles + días extraordinarios)
         $dailyLabels = [];
         $dailyValues = [];
         for ($i = 14; $i >= 0; $i--) {
             $date = Carbon::now()->subDays($i);
-            if ($date->isWeekday()) {
-                $dateStr = $date->toDateString();
+            $dateStr = $date->toDateString();
+            $esDiaServicio = $date->isWeekday() || in_array($dateStr, $specialDates, true);
+            if ($esDiaServicio && !in_array($dateStr, $disabledDates, true)) {
                 $dailyLabels[$dateStr] = $date->format('d/m');
                 $dailyValues[$dateStr] = 0;
             }
@@ -70,7 +88,13 @@ class DashboardController extends Controller
 
         $rawDaily = RegistroComedor::selectRaw('fecha, count(*) as count')
             ->where('fecha', '>=', Carbon::now()->subDays(14)->toDateString())
-            ->whereRaw('WEEKDAY(fecha) < 5')
+            ->where(function ($q) use ($specialDates) {
+                $q->whereRaw('WEEKDAY(fecha) < 5');
+                if (!empty($specialDates)) {
+                    $q->orWhereIn('fecha', $specialDates);
+                }
+            })
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
             ->groupBy('fecha')
             ->get();
 
@@ -95,6 +119,7 @@ class DashboardController extends Controller
 
         $rawMonthly = RegistroComedor::selectRaw('MONTH(fecha) as month, count(*) as count')
             ->whereYear('fecha', Carbon::now()->year)
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
             ->groupBy('month')
             ->get();
 
@@ -115,6 +140,7 @@ class DashboardController extends Controller
 
         $rawHourly = RegistroComedor::selectRaw('HOUR(fecha_hora) as hour, count(*) as count')
             ->whereRaw('HOUR(fecha_hora) BETWEEN 12 AND 17')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
             ->groupBy('hour')
             ->get();
 
@@ -127,6 +153,7 @@ class DashboardController extends Controller
 
         // 5. Department Breakdown Chart
         $rawDepts = RegistroComedor::join('empleados', 'registro_comedors.empleado_id', '=', 'empleados.id')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('registro_comedors.fecha', $disabledDates))
             ->selectRaw('COALESCE(empleados.departamento, "Sin departamento") as dept, count(*) as count')
             ->groupBy('empleados.departamento')
             ->orderBy('count', 'desc')
@@ -180,15 +207,41 @@ class DashboardController extends Controller
             $empleadosActivos = Empleado::where('activo', true)->count();
             $empleadosInactivos = $totalEmpleados - $empleadosActivos;
 
+            $disabledDates = DiaInhabil::getDisabledDatesForReports();
+            $specialDates = EventoEspecial::getAllActiveEventDates();
+
             $todayStr = Carbon::today()->toDateString();
-            $accesosHoy = RegistroComedor::where('fecha', $todayStr)->count();
+            $accesosHoy = in_array($todayStr, $disabledDates, true)
+                ? 0
+                : RegistroComedor::where('fecha', $todayStr)->count();
 
             $startOfMonth = Carbon::now()->startOfMonth()->toDateString();
             $endOfMonth = Carbon::now()->endOfMonth()->toDateString();
-            $accesosMes = RegistroComedor::whereBetween('fecha', [$startOfMonth, $endOfMonth])->count();
-            $promedioDiario = $accesosMes > 0 ? round($accesosMes / Carbon::now()->day, 1) : 0;
+            $accesosMes = RegistroComedor::whereBetween('fecha', [$startOfMonth, $endOfMonth])
+                ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
+                ->count();
+
+            $now = Carbon::now();
+            $diasLaborablesTranscurridos = 0;
+            for ($dateIter = $now->copy()->startOfMonth(); $dateIter->lte($now); $dateIter->addDay()) {
+                $iterStr = $dateIter->toDateString();
+                if (($dateIter->isWeekday() || in_array($iterStr, $specialDates, true)) && !in_array($iterStr, $disabledDates, true)) {
+                    $diasLaborablesTranscurridos++;
+                }
+            }
+            $accesosMesLaborables = RegistroComedor::whereBetween('fecha', [$startOfMonth, $now->toDateString()])
+                ->where(function ($q) use ($specialDates) {
+                    $q->whereRaw('WEEKDAY(fecha) < 5');
+                    if (!empty($specialDates)) {
+                        $q->orWhereIn('fecha', $specialDates);
+                    }
+                })
+                ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
+                ->count();
+            $promedioDiario = $diasLaborablesTranscurridos > 0 ? round($accesosMesLaborables / $diasLaborablesTranscurridos, 1) : 0;
 
             $rawDepts = RegistroComedor::join('empleados', 'registro_comedors.empleado_id', '=', 'empleados.id')
+                ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('registro_comedors.fecha', $disabledDates))
                 ->selectRaw('COALESCE(empleados.departamento, "Sin departamento") as dept, count(*) as count')
                 ->groupBy('empleados.departamento')
                 ->orderBy('count', 'desc')

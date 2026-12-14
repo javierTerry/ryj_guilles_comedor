@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "clean-code-principles": {
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/clean-code-principles/SKILL.md",
+      "computedHash": "d59228cb9d49f467d2f2c74272ef652fb3792352d1fcf5a1ea7bf45e0221d9ee"
+    },
+    "laravel-best-practices": {
+      "source": "laravel/boost",
+      "sourceType": "github",
+      "skillPath": ".ai/laravel/skill/laravel-best-practices/SKILL.md",
+      "computedHash": "c86bfe29764960a7fec1911f311495ca9b614ad1b6de6c0251d62cf64e9943c2"
+    }
+  }
+}

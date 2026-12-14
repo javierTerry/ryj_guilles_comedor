@@ -122,8 +122,8 @@
                         </div>
                     </div>
 
-                    <!-- SEGUNDA FILA: ESTATUS EMPLEADO, HORARIO RESERVADO Y ESTATUS RESERVA (DISTRIBUIDOS UNIFORMEMENTE AL MISMO NIVEL) -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full pt-3 border-t border-gray-100">
+                    <!-- SEGUNDA FILA: ASISTENCIA, HORARIO RESERVADO, TIPO SERVICIO Y ESTATUS RESERVA -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full pt-3 border-t border-gray-100">
                         <!-- 3. ASISTENCIA AL COMEDOR -->
                         <div class="w-full">
                             <label for="estatus_asistencia" class="block text-xs font-semibold text-gray-600 mb-1.5">Asistencia al Comedor</label>
@@ -149,7 +149,18 @@
                             </select>
                         </div>
 
-                        <!-- 5. ESTATUS RESERVA -->
+                        <!-- 5. MODALIDAD / EVENTOS ESPECIALES -->
+                        <div class="w-full">
+                            <label for="tipo_servicio" class="block text-xs font-semibold text-gray-600 mb-1.5">Modalidad de Servicio</label>
+                            <select name="tipo_servicio" id="tipo_servicio"
+                                class="w-full h-10 text-sm rounded-xl border-gray-300 shadow-2xs focus:border-indigo-500 focus:ring-indigo-500">
+                                <option value="">Ordinario + Eventos Especiales</option>
+                                <option value="ordinario" {{ request('tipo_servicio') === 'ordinario' ? 'selected' : '' }}>Solo Horario Ordinario</option>
+                                <option value="evento_especial" {{ request('tipo_servicio') === 'evento_especial' ? 'selected' : '' }}>Solo Eventos Especiales</option>
+                            </select>
+                        </div>
+
+                        <!-- 6. ESTATUS RESERVA -->
                         <div class="w-full">
                             <label for="estatus_reserva" class="block text-xs font-semibold text-gray-600 mb-1.5">Estatus Reserva</label>
                             <select name="estatus_reserva" id="estatus_reserva"
@@ -305,9 +316,20 @@
 
                                     <!-- HORARIO RESERVADO -->
                                     <td class="px-6 py-4 whitespace-nowrap text-center">
-                                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 font-mono">
-                                            🕒 {{ $reserva->hora ? $reserva->hora . ' p.m.' : '-' }}
-                                        </span>
+                                        @if($reserva->eventoEspecial)
+                                            <div class="flex flex-col items-center gap-1">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 font-mono">
+                                                    🕒 {{ $reserva->eventoEspecialHorario ? $reserva->eventoEspecialHorario->rango_texto : $reserva->hora }}
+                                                </span>
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                                    ✨ {{ $reserva->eventoEspecial->nombre }}
+                                                </span>
+                                            </div>
+                                        @else
+                                            <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 font-mono">
+                                                🕒 {{ $reserva->hora ? $reserva->hora . ' p.m.' : '-' }}
+                                            </span>
+                                        @endif
                                     </td>
 
                                     <!-- FECHA DE RESERVACIÓN -->

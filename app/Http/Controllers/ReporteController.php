@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DiaInhabil;
 use App\Models\Empleado;
 use App\Models\RegistroComedor;
 use App\Models\Encuesta;
@@ -30,14 +31,18 @@ class ReporteController extends Controller
 
         $fechaInicio = $request->input('fecha_inicio');
         $fechaFin = $request->input('fecha_fin');
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
 
-        // Consulta base de TODOS los empleados con el conteo de sus visitas al comedor acotado por rango de fecha
-        $query = Empleado::withCount(['registrosComedor' => function ($q) use ($fechaInicio, $fechaFin) {
+        // Consulta base de TODOS los empleados con el conteo de sus visitas al comedor acotado por rango de fecha (excluyendo días inhábiles)
+        $query = Empleado::withCount(['registrosComedor' => function ($q) use ($fechaInicio, $fechaFin, $disabledDates) {
             if ($fechaInicio) {
                 $q->where('fecha', '>=', $fechaInicio);
             }
             if ($fechaFin) {
                 $q->where('fecha', '<=', $fechaFin);
+            }
+            if (!empty($disabledDates)) {
+                $q->whereNotIn('fecha', $disabledDates);
             }
         }]);
 
@@ -112,13 +117,17 @@ class ReporteController extends Controller
     {
         $fechaInicio = $request->input('fecha_inicio');
         $fechaFin = $request->input('fecha_fin');
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
 
-        $query = Empleado::withCount(['registrosComedor' => function ($q) use ($fechaInicio, $fechaFin) {
+        $query = Empleado::withCount(['registrosComedor' => function ($q) use ($fechaInicio, $fechaFin, $disabledDates) {
             if ($fechaInicio) {
                 $q->where('fecha', '>=', $fechaInicio);
             }
             if ($fechaFin) {
                 $q->where('fecha', '<=', $fechaFin);
+            }
+            if (!empty($disabledDates)) {
+                $q->whereNotIn('fecha', $disabledDates);
             }
         }]);
 
@@ -221,10 +230,12 @@ class ReporteController extends Controller
 
         $fechaInicio = $request->input('fecha_inicio', Carbon::now()->startOfWeek()->format('Y-m-d'));
         $fechaFin = $request->input('fecha_fin', Carbon::now()->endOfWeek()->format('Y-m-d'));
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
 
-        // Consulta base sobre RegistroComedor con relación a Empleado
+        // Consulta base sobre RegistroComedor con relación a Empleado (excluyendo días inhábiles)
         $query = RegistroComedor::with('empleado')
-            ->whereHas('empleado');
+            ->whereHas('empleado')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
 
         if ($fechaInicio) {
             $query->whereDate('fecha', '>=', $fechaInicio);
@@ -308,7 +319,10 @@ class ReporteController extends Controller
         $fechaInicio = $request->input('fecha_inicio', Carbon::now()->startOfWeek()->format('Y-m-d'));
         $fechaFin = $request->input('fecha_fin', Carbon::now()->endOfWeek()->format('Y-m-d'));
 
-        $query = RegistroComedor::with('empleado')->whereHas('empleado');
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
+        $query = RegistroComedor::with('empleado')
+            ->whereHas('empleado')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
 
         if ($fechaInicio) {
             $query->whereDate('fecha', '>=', $fechaInicio);
@@ -423,9 +437,11 @@ class ReporteController extends Controller
         $fechaInicio = $request->input('fecha_inicio', Carbon::now()->startOfWeek()->format('Y-m-d'));
         $fechaFin = $request->input('fecha_fin', Carbon::now()->endOfWeek()->format('Y-m-d'));
 
-        // Consulta base sobre Encuesta con relación a Empleado
+        // Consulta base sobre Encuesta con relación a Empleado (excluyendo días inhábiles)
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
         $query = Encuesta::with('empleado')
-            ->whereHas('empleado');
+            ->whereHas('empleado')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
 
         if ($fechaInicio) {
             $query->whereDate('fecha', '>=', $fechaInicio);
@@ -515,7 +531,10 @@ class ReporteController extends Controller
         $fechaInicio = $request->input('fecha_inicio', Carbon::now()->startOfWeek()->format('Y-m-d'));
         $fechaFin = $request->input('fecha_fin', Carbon::now()->endOfWeek()->format('Y-m-d'));
 
-        $query = Encuesta::with('empleado')->whereHas('empleado');
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
+        $query = Encuesta::with('empleado')
+            ->whereHas('empleado')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
 
         if ($fechaInicio) {
             $query->whereDate('fecha', '>=', $fechaInicio);
@@ -668,8 +687,10 @@ class ReporteController extends Controller
                 break;
         }
 
-        // Consulta de encuestas dentro del período seleccionado
-        $query = Encuesta::whereBetween('fecha', [$fechaInicio->format('Y-m-d'), $fechaFin->format('Y-m-d')]);
+        // Consulta de encuestas dentro del período seleccionado (excluyendo días inhábiles)
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
+        $query = Encuesta::whereBetween('fecha', [$fechaInicio->format('Y-m-d'), $fechaFin->format('Y-m-d')])
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
         $totalEncuestas = (clone $query)->count();
 
         // Sección 2: Detalle por Criterios (Promedios de conversión en porcentaje)
@@ -699,7 +720,8 @@ class ReporteController extends Controller
         // Comparativa en puntos porcentuales (pp) respecto al mes anterior completo
         $mesAnteriorInicio = $now->copy()->subMonthNoOverflow()->startOfMonth()->format('Y-m-d');
         $mesAnteriorFin = $now->copy()->subMonthNoOverflow()->endOfMonth()->format('Y-m-d');
-        $queryMesAnterior = Encuesta::whereBetween('fecha', [$mesAnteriorInicio, $mesAnteriorFin]);
+        $queryMesAnterior = Encuesta::whereBetween('fecha', [$mesAnteriorInicio, $mesAnteriorFin])
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
         $totalMesAnterior = (clone $queryMesAnterior)->count();
 
         $indiceMesAnterior = null;
@@ -806,9 +828,19 @@ class ReporteController extends Controller
         $fechaInicio = $request->input('fecha_inicio', Carbon::today()->format('Y-m-d'));
         $fechaFin = $request->input('fecha_fin', Carbon::today()->format('Y-m-d'));
 
-        // Consulta base sobre Reservacion con relación a Empleado
-        $query = Reservacion::with('empleado')
-            ->whereHas('empleado');
+        // Consulta base sobre Reservacion con relación a Empleado y Evento Especial (excluyendo días inhábiles sin evento)
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
+        $query = Reservacion::with(['empleado', 'eventoEspecial', 'eventoEspecialHorario'])
+            ->whereHas('empleado')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
+
+        if ($request->filled('tipo_servicio')) {
+            if ($request->input('tipo_servicio') === 'evento_especial') {
+                $query->whereNotNull('evento_especial_id');
+            } elseif ($request->input('tipo_servicio') === 'ordinario') {
+                $query->whereNull('evento_especial_id');
+            }
+        }
 
         if ($fechaInicio) {
             $query->whereDate('fecha', '>=', $fechaInicio);
@@ -948,7 +980,18 @@ class ReporteController extends Controller
         $fechaInicio = $request->input('fecha_inicio', Carbon::today()->format('Y-m-d'));
         $fechaFin = $request->input('fecha_fin', Carbon::today()->format('Y-m-d'));
 
-        $query = Reservacion::with('empleado')->whereHas('empleado');
+        $disabledDates = DiaInhabil::getDisabledDatesForReports();
+        $query = Reservacion::with(['empleado', 'eventoEspecial', 'eventoEspecialHorario'])
+            ->whereHas('empleado')
+            ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates));
+
+        if ($request->filled('tipo_servicio')) {
+            if ($request->input('tipo_servicio') === 'evento_especial') {
+                $query->whereNotNull('evento_especial_id');
+            } elseif ($request->input('tipo_servicio') === 'ordinario') {
+                $query->whereNull('evento_especial_id');
+            }
+        }
 
         if ($fechaInicio) {
             $query->whereDate('fecha', '>=', $fechaInicio);

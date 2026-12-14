@@ -9,6 +9,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use App\Models\FreeBooking;
+use App\Models\DiaInhabil;
 
 class ReservacionController extends Controller
 {
@@ -32,16 +33,22 @@ class ReservacionController extends Controller
         $now = Carbon::now($timezone);
         $isPoc = $this->isPocMode();
 
-        // 1. Consulta de Disponibilidad de Reserva Libre activa
+        // 1. Consulta de Disponibilidad de Reserva Libre activa (excluyendo fechas inhábiles)
         $reservasLibresActivas = FreeBooking::where('status', FreeBooking::STATUS_ACTIVO)
             ->whereDate('booking_date', '>=', $today)
             ->orderBy('booking_date', 'asc')
-            ->get();
+            ->get()
+            ->filter(fn (FreeBooking $fb) => !DiaInhabil::isDateDisabled($fb->booking_date->format('Y-m-d')))
+            ->values();
 
         $activeFreeBooking = $reservasLibresActivas->first();
+        $todayInhabil = DiaInhabil::getActiveForDate($today);
 
-        // Fechas autorizadas: Hoy siempre está disponible
-        $allowedDates = [$today];
+        // Fechas autorizadas: Hoy solo si es día hábil, más Reservas Libres activas hábiles
+        $allowedDates = [];
+        if (!$todayInhabil) {
+            $allowedDates[] = $today;
+        }
         if ($reservasLibresActivas->isNotEmpty()) {
             foreach ($reservasLibresActivas as $fb) {
                 $dateStr = $fb->booking_date->format('Y-m-d');
@@ -51,11 +58,12 @@ class ReservacionController extends Controller
             }
         }
 
-        // Determinar fecha seleccionada (por query param o por defecto hoy)
-        $fecha = $request->query('fecha', $today);
-        if (!in_array($fecha, $allowedDates, true)) {
-            $fecha = $today;
+        // Determinar fecha seleccionada (por query param o primera fecha hábil disponible)
+        $fecha = $request->query('fecha', $allowedDates[0] ?? $today);
+        if (!empty($allowedDates) && !in_array($fecha, $allowedDates, true)) {
+            $fecha = $allowedDates[0];
         }
+        $fechaEsInhabil = empty($allowedDates) || DiaInhabil::isDateDisabled($fecha);
 
         $isToday = ($fecha === $today);
         $reservasAbiertas = $isPoc || !$isToday || $now->gte(Carbon::today($timezone)->setTime(8, 0));
@@ -131,7 +139,9 @@ class ReservacionController extends Controller
             'reservasLibresActivas',
             'allowedDates',
             'fecha',
-            'today'
+            'today',
+            'todayInhabil',
+            'fechaEsInhabil'
         ));
     }
 
@@ -164,6 +174,11 @@ class ReservacionController extends Controller
                 function (string $attribute, mixed $value, \Closure $fail) use ($today): void {
                     if ($value < $today) {
                         $fail('No se pueden realizar reservaciones para fechas pasadas.');
+                        return;
+                    }
+
+                    if (DiaInhabil::isDateDisabled((string) $value)) {
+                        $fail('La fecha seleccionada es inhábil y no cuenta con servicio de comedor.');
                         return;
                     }
 
