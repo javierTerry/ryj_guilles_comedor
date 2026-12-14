@@ -192,6 +192,12 @@ Para garantizar que los registros y las estadísticas de consumo diario coincida
 
 ## 📌 Historial de Versiones
 
+  * **Módulo de Eventos Especiales (`/eventos-especiales` en Configuración y `/reservar/eventos-especiales` en Reservaciones)**:
+    * Tablas `eventos_especiales` y `evento_especial_horarios` (`EventoEspecial`, `EventoEspecialHorario`), columnas `evento_especial_id` y `evento_especial_horario_id` en `reservaciones`, alta automática del submenú **Eventos Especiales** dentro de **Configuración** (Super Admin y Admin), Gate `manage-special-events` y canal de log dedicado `eventos_especiales` (`storage/logs/eventos_especiales.log`).
+    * Vista administrativa con agenda mensual en español (3 burbujas Flexbox por fila y filtros rápidos), soporte para 1 día, rango de varios días o fechas específicas seleccionadas, ventana temporal de apertura/cierre de reservas (`hora_apertura_reservas` / `hora_cierre_reservas`), múltiples horarios configurables con cupo por horario y botón **Habilitar / Deshabilitar** para abrir o cerrar las reservaciones públicas sin alterar el calendario ordinario.
+    * Submenú público **Eventos Especiales** (`/reservar/eventos-especiales`) integrado junto a *Reservar*, *Cancelar* y *Reserva Libre*, mostrando únicamente fechas y horarios autorizados de eventos habilitados y recuperando automáticamente el flujo ordinario al concluir el evento.
+    * Integración de días extraordinarios en reportes (`ReporteController`, filtro *Modalidad de Servicio* e insignia del evento en `/reportes/reservas`), gráficas/promedios del Dashboard (`DashboardController`, `SendDashboardReportCommand`) y ventanas de ingreso en el kiosco (`/comedor`).
+    * Suite E2E en `tests/e2e/eventos-especiales.spec.js` validando navegación bajo *Configuración*, pestaña pública en *Reservaciones*, alta inicial deshabilitada, botón *Habilitar/Deshabilitar*, visualización de fechas/horarios autorizados, edición multidía y cancelación/reactivación.
   * **Reorganización bajo el Menú Desplegable `Configuración`**:
     * Sustituido el nombre del menú raíz **"Gestión de Menús y Roles"** por **"Configuración"** mediante la migración `2026_12_10_000001_reorganize_configuracion_menu.php` y en `navigation.blade.php`.
     * Agrupados bajo **Configuración** los submenús **Visibilidad de Menús** (`admin.menu-roles.menus`, Super Admin), **Asignación de Roles** (`admin.menu-roles.users`, Super Admin) y **Días Inhábiles** (`dias-inhabiles.index`, Super Admin y Admin).

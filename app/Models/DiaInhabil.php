@@ -185,5 +185,26 @@ class DiaInhabil extends Model
 
         return array_keys($dates);
     }
+
+    /**
+     * Retorna las fechas inhábiles activas excluyendo aquellas habilitadas como días extraordinarios
+     * en Eventos Especiales activos, para que estos sí se contemplen en reportes y métricas.
+     *
+     * @return array<int, string>
+     */
+    public static function getDisabledDatesForReports(): array
+    {
+        $disabled = static::getAllActiveDisabledDates();
+        if (empty($disabled)) {
+            return [];
+        }
+
+        $specialDates = EventoEspecial::getAllActiveEventDates();
+        if (empty($specialDates)) {
+            return $disabled;
+        }
+
+        return array_values(array_diff($disabled, $specialDates));
+    }
 }
 

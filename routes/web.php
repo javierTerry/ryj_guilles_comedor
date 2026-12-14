@@ -10,6 +10,8 @@ use App\Http\Controllers\EncuestaController;
 use App\Http\Controllers\Admin\MenuRoleController;
 use App\Http\Controllers\FreeBookingController;
 use App\Http\Controllers\DiaInhabilController;
+use App\Http\Controllers\EventoEspecialController;
+use App\Http\Controllers\ReservacionEventoController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -63,6 +65,13 @@ Route::get('reservar/cancelar', [ReservacionController::class, 'cancelView'])->n
 Route::post('reservar/buscar-reservacion', [ReservacionController::class, 'buscarReservacion'])->name('reservaciones.buscar_reservacion');
 Route::post('reservar/cancelar', [ReservacionController::class, 'cancelStore'])->name('reservaciones.cancel_store');
 
+// Rutas Públicas para Reservaciones de Eventos Especiales
+Route::prefix('reservar/eventos-especiales')->name('reservaciones.eventos.')->group(function () {
+    Route::get('/', [ReservacionEventoController::class, 'create'])->name('create');
+    Route::post('/', [ReservacionEventoController::class, 'store'])->name('store');
+    Route::get('/empleado/{numero_empleado}', [ReservacionEventoController::class, 'validarEmpleado'])->name('empleado_info');
+});
+
 // Rutas para Gestión de Reservas Libres (Admin y Super-Admin)
 Route::middleware(['auth', 'role:admin,super-admin'])->prefix('reservas/libres')->name('reservas.libres.')->group(function () {
     Route::get('/', [FreeBookingController::class, 'index'])->name('index');
@@ -76,6 +85,15 @@ Route::middleware(['auth', 'role:admin,super-admin'])->prefix('dias-inhabiles')-
     Route::post('/', [DiaInhabilController::class, 'store'])->name('store');
     Route::put('/{diaInhabil}', [DiaInhabilController::class, 'update'])->name('update');
     Route::patch('/{diaInhabil}/status', [DiaInhabilController::class, 'updateStatus'])->name('update_status');
+});
+
+// Rutas para Gestión de Eventos Especiales en Configuración (Admin y Super-Admin)
+Route::middleware(['auth', 'role:admin,super-admin'])->prefix('eventos-especiales')->name('eventos-especiales.')->group(function () {
+    Route::get('/', [EventoEspecialController::class, 'index'])->name('index');
+    Route::post('/', [EventoEspecialController::class, 'store'])->name('store');
+    Route::put('/{eventoEspecial}', [EventoEspecialController::class, 'update'])->name('update');
+    Route::patch('/{eventoEspecial}/habilitar', [EventoEspecialController::class, 'toggleHabilitado'])->name('toggle_habilitado');
+    Route::patch('/{eventoEspecial}/status', [EventoEspecialController::class, 'updateStatus'])->name('update_status');
 });
 
 // Rutas Públicas para Encuesta de Satisfacción del Comedor

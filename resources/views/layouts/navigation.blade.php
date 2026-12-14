@@ -62,6 +62,9 @@
                         <x-nav-link :href="route('reservaciones.cancel_view')" :active="request()->routeIs('reservaciones.cancel_view')">
                             {{ __('Cancelar') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('reservaciones.eventos.create')" :active="request()->routeIs('reservaciones.eventos.*')">
+                            {{ __('Eventos Especiales') }}
+                        </x-nav-link>
                     @endauth
                 </div>
             </div>
@@ -165,6 +168,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('reservaciones.cancel_view')" :active="request()->routeIs('reservaciones.cancel_view')">
                     {{ __('Cancelar') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('reservaciones.eventos.create')" :active="request()->routeIs('reservaciones.eventos.*')">
+                    {{ __('Eventos Especiales') }}
                 </x-responsive-nav-link>
             @endauth
         </div>

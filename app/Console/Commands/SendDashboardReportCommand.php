@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\DiaInhabil;
+use App\Models\EventoEspecial;
 use App\Models\Empleado;
 use App\Models\RegistroComedor;
 use App\Mail\DashboardReportMail;
@@ -43,7 +44,8 @@ class SendDashboardReportCommand extends Command
             $empleadosActivos = Empleado::where('activo', true)->count();
             $empleadosInactivos = $totalEmpleados - $empleadosActivos;
 
-            $disabledDates = DiaInhabil::getAllActiveDisabledDates();
+            $disabledDates = DiaInhabil::getDisabledDatesForReports();
+            $specialDates = EventoEspecial::getAllActiveEventDates();
 
             $todayStr = Carbon::today()->toDateString();
             $accesosHoy = in_array($todayStr, $disabledDates, true)
@@ -60,13 +62,19 @@ class SendDashboardReportCommand extends Command
 
             $diasLaborablesTranscurridos = 0;
             for ($dateIter = $startOfMonthObj->copy(); $dateIter->lte($todayObj); $dateIter->addDay()) {
-                if ($dateIter->isWeekday() && !in_array($dateIter->toDateString(), $disabledDates, true)) {
+                $iterStr = $dateIter->toDateString();
+                if (($dateIter->isWeekday() || in_array($iterStr, $specialDates, true)) && !in_array($iterStr, $disabledDates, true)) {
                     $diasLaborablesTranscurridos++;
                 }
             }
 
             $accesosMesLaborables = RegistroComedor::whereBetween('fecha', [$startOfMonthObj->toDateString(), $todayObj->toDateString()])
-                ->whereRaw('WEEKDAY(fecha) < 5')
+                ->where(function ($q) use ($specialDates) {
+                    $q->whereRaw('WEEKDAY(fecha) < 5');
+                    if (!empty($specialDates)) {
+                        $q->orWhereIn('fecha', $specialDates);
+                    }
+                })
                 ->when(!empty($disabledDates), fn ($q) => $q->whereNotIn('fecha', $disabledDates))
                 ->count();
 
